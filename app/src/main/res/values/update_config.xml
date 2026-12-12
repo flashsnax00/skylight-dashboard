@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Where the app looks for new dashboard versions: your GitHub Pages address + /manifest.json
+         e.g. https://YOUR-GITHUB-NAME.github.io/skylight-dashboard/manifest.json -->
+    <string name="update_manifest_url" translatable="false">https://YOUR-GITHUB-NAME.github.io/skylight-dashboard/manifest.json</string>
+
+    <!-- The one line from tools/public_key.txt (made by tools/make_keys.py). This is the PUBLIC key: fine to commit.
+         Updates signed with any other key are refused. -->
+    <string name="update_public_key" translatable="false">PASTE-THE-LINE-FROM-tools/public_key.txt-HERE</string>
+</resources>

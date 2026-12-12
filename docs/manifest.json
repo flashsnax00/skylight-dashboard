@@ -1,0 +1,9 @@
+{
+  "version": 101,
+  "file": "dashboard-101.html",
+  "sha256": "a89d606492d6a83555c5c55730574eb1de8b517172090bbaca916e318d0120e9",
+  "size": 7695008,
+  "sig": "MEUCIQDhSIyueWVG6F7w1PjlIK4Qk7B+3gefaTMzBH5CvO/aHQIgUEqOGUxRF+b2cDpOhWIzCqIaUUBkZTd7MzsZ6WPqHvE=",
+  "notes": "First app release (Mutiny OS alpha 1.0)",
+  "published": "2026-12-12T15:14:51Z"
+}

@@ -1,0 +1,4 @@
+// Versions current as of late 2026 may be newer: Android Studio offers to update these, and that's fine.
+plugins {
+    id 'com.android.application' version '8.5.2' apply false
+}

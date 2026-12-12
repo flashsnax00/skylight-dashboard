@@ -1,0 +1,32 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'app.skydash'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'app.skydash'
+        minSdk 26          // Android 8.0 or later
+        targetSdk 34
+        // The app shell's own version. Dashboard versions are separate (APP_VERSION in the HTML) and update by themselves.
+        versionCode 1
+        versionName '1.0'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+    buildFeatures { buildConfig true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.11.0'
+}
