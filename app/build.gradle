@@ -11,8 +11,8 @@ android {
         minSdk 26          // Android 8.0 or later
         targetSdk 34
         // The app shell's own version. Dashboard versions are separate (APP_VERSION in the HTML) and update by themselves.
-        versionCode 1
-        versionName '1.0'
+        versionCode 2
+        versionName '1.1'
     }
 
     buildTypes {

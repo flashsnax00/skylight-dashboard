@@ -1,9 +1,9 @@
 {
-  "version": 101,
-  "file": "dashboard-101.html",
-  "sha256": "a89d606492d6a83555c5c55730574eb1de8b517172090bbaca916e318d0120e9",
-  "size": 7695008,
-  "sig": "MEUCIQDhSIyueWVG6F7w1PjlIK4Qk7B+3gefaTMzBH5CvO/aHQIgUEqOGUxRF+b2cDpOhWIzCqIaUUBkZTd7MzsZ6WPqHvE=",
-  "notes": "First app release (Mutiny OS alpha 1.0)",
-  "published": "2026-12-12T15:14:51Z"
+  "version": 103,
+  "file": "dashboard-103.html",
+  "sha256": "4fa72d3d531dd75331634a500b78fdbed55aef8b51f22e32287c1d1bf9a8cb57",
+  "size": 7776494,
+  "sig": "MEQCICZDC6ST24py99nvMEMM14uHjXlSjq0TPDntQk4zX6jzAiA9L0zOP8ShhMMgoXrk3Br+77p5C24970cMTzcC+da7wA==",
+  "notes": "Wi-Fi in Settings, Vietnam and Singapore A350s",
+  "published": "2026-12-14T04:40:45Z"
 }

@@ -1,8 +1,20 @@
 package app.skydash;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.location.LocationManager;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.Uri;
+import android.net.wifi.WifiInfo;
+import android.net.wifi.WifiManager;
+import android.provider.Settings;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -19,6 +31,8 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 import androidx.webkit.WebViewAssetLoader;
+
+import org.json.JSONObject;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -40,6 +54,14 @@ public class MainActivity extends Activity {
     private Store store;
     private Updater updater;
     private String manifestUrl;
+
+    // ---- Wi-Fi: what the Settings screen shows (the network itself is chosen in Android's own Wi-Fi panel) ----
+    private static final int ASK_LOCATION = 42;
+    private ConnectivityManager cm;
+    private ConnectivityManager.NetworkCallback netWatch;
+    private volatile boolean online, onWifi;
+    private volatile String ssid;
+    private volatile Integer rssi;
 
     private final Runnable periodic = new Runnable() {
         @Override public void run() { checkNow(); ui.postDelayed(this, CHECK_EVERY_MS); }
@@ -95,6 +117,8 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(web);
+        cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+        watchNetwork();
         hideSystemBars();
         web.loadUrl(PAGE);
         ui.postDelayed(periodic, FIRST_CHECK_MS);
@@ -118,7 +142,92 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String status() { return store.statusJson(BuildConfig.VERSION_NAME, manifestUrl, checking.get()); }
         @JavascriptInterface public void checkNow() { ui.post(MainActivity.this::checkNow); }
         @JavascriptInterface public void ready(int version) { store.confirm(version); }
+        @JavascriptInterface public String wifiStatus() { return wifiJson(); }
+        @JavascriptInterface public void openWifiSettings() { ui.post(MainActivity.this::openWifiPanel); }
+        @JavascriptInterface public void requestLocation() { ui.post(MainActivity.this::askLocation); }
     }
+
+    // ---------------- Wi-Fi ----------------
+    /** Follows the connection; on Android 12+ the network name only comes with location access, through this callback. */
+    private void watchNetwork() {
+        if (cm == null) return;
+        if (netWatch != null) { try { cm.unregisterNetworkCallback(netWatch); } catch (Exception ignored) { } }
+        netWatch = Build.VERSION.SDK_INT >= 31
+            ? new ConnectivityManager.NetworkCallback(ConnectivityManager.NetworkCallback.FLAG_INCLUDE_LOCATION_INFO) {
+                @Override public void onCapabilitiesChanged(Network n, NetworkCapabilities c) { noteCaps(c); }
+                @Override public void onLost(Network n) { noteLost(); }
+              }
+            : new ConnectivityManager.NetworkCallback() {
+                @Override public void onCapabilitiesChanged(Network n, NetworkCapabilities c) { noteCaps(c); }
+                @Override public void onLost(Network n) { noteLost(); }
+              };
+        try { cm.registerDefaultNetworkCallback(netWatch); } catch (Exception e) { netWatch = null; }
+    }
+    private void noteCaps(NetworkCapabilities c) {
+        online = c.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) && c.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+        onWifi = c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI);
+        WifiInfo info = null;
+        if (onWifi) {
+            if (Build.VERSION.SDK_INT >= 31 && c.getTransportInfo() instanceof WifiInfo) info = (WifiInfo) c.getTransportInfo();
+            else info = oldWifiInfo();
+        }
+        String name = info == null ? null : info.getSSID();
+        if (name != null) name = name.replaceAll("^\"|\"$", "");
+        ssid = (name == null || name.isEmpty() || "<unknown ssid>".equals(name)) ? null : name;
+        rssi = (info == null || info.getRssi() <= -127) ? null : info.getRssi();
+        tellPage();
+    }
+    private void noteLost() { online = false; onWifi = false; ssid = null; rssi = null; tellPage(); }
+    @SuppressWarnings("deprecation")
+    private WifiInfo oldWifiInfo() {
+        try { WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE); return wm == null ? null : wm.getConnectionInfo(); }
+        catch (Exception e) { return null; }
+    }
+    private boolean locationAllowed() { return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED; }
+    private boolean locationOn() {
+        if (Build.VERSION.SDK_INT < 28) return true;
+        LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+        return lm == null || lm.isLocationEnabled();
+    }
+    private String wifiJson() {
+        try {
+            JSONObject o = new JSONObject();
+            o.put("connected", online);
+            o.put("wifi", onWifi);
+            o.put("ssid", ssid == null ? JSONObject.NULL : ssid);
+            o.put("rssi", rssi == null ? JSONObject.NULL : rssi);
+            o.put("locationAllowed", locationAllowed());
+            o.put("locationOn", locationOn());
+            // asked before and Android won't show the prompt again: the page explains where to allow it instead
+            o.put("locationBlocked", !locationAllowed() && getSharedPreferences("wifi", Context.MODE_PRIVATE).getBoolean("askedLocation", false)
+                && !shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION));
+            return o.toString();
+        } catch (Exception e) { return "{}"; }
+    }
+    private void tellPage() { ui.post(() -> { if (web != null) web.evaluateJavascript("window.skylightWifiChanged && window.skylightWifiChanged()", null); }); }
+    /** Android's own Wi-Fi panel over the dashboard (Android 10+), or the Wi-Fi settings screen on older versions. */
+    private void openWifiPanel() {
+        Intent i = new Intent(Build.VERSION.SDK_INT >= 29 ? Settings.Panel.ACTION_WIFI : Settings.ACTION_WIFI_SETTINGS);
+        try { startActivity(i); }
+        catch (Exception e) { try { startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS)); } catch (Exception ignored) { } }
+    }
+    private void askLocation() {
+        getSharedPreferences("wifi", Context.MODE_PRIVATE).edit().putBoolean("askedLocation", true).apply();
+        requestPermissions(new String[] { Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION }, ASK_LOCATION);
+    }
+    @Override public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
+        super.onRequestPermissionsResult(code, perms, results);
+        if (code == ASK_LOCATION) { watchNetwork(); tellPage(); }   // listen again so the network name comes through
+    }
+
+    // ---------------- Home screen ----------------
+    /** Chosen as the tablet's Home app: Back has nowhere to go, so it does nothing. Otherwise it closes the app as before. */
+    private boolean isHomeApp() {
+        ResolveInfo r = getPackageManager().resolveActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY);
+        return r != null && r.activityInfo != null && getPackageName().equals(r.activityInfo.packageName);
+    }
+    @SuppressWarnings("deprecation")
+    @Override public void onBackPressed() { if (!isHomeApp()) super.onBackPressed(); }
 
     @SuppressWarnings("deprecation")
     private void hideSystemBars() {
@@ -135,7 +244,10 @@ public class MainActivity extends Activity {
         }
     }
     @Override public void onWindowFocusChanged(boolean focus) { super.onWindowFocusChanged(focus); if (focus) hideSystemBars(); }
-    @Override protected void onResume() { super.onResume(); web.onResume(); }
+    @Override protected void onResume() { super.onResume(); web.onResume(); tellPage(); }   // e.g. back from the Wi-Fi panel
     @Override protected void onPause() { web.onPause(); super.onPause(); }
-    @Override protected void onDestroy() { ui.removeCallbacksAndMessages(null); bg.shutdownNow(); web.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() {
+        if (cm != null && netWatch != null) { try { cm.unregisterNetworkCallback(netWatch); } catch (Exception ignored) { } }
+        ui.removeCallbacksAndMessages(null); bg.shutdownNow(); web.destroy(); super.onDestroy();
+    }
 }
