@@ -45,6 +45,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final String PAGE = "https://" + HOST + "/index.html";
+    private static final String SKYLIGHT_PACKAGE = "com.skylight";
     private static final long FIRST_CHECK_MS = 60_000, CHECK_EVERY_MS = 6 * 60 * 60_000L, TRIAL_WAIT_MS = 120_000;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -78,16 +79,16 @@ public class MainActivity extends Activity {
         store.countTrialStart();   // a trial version that keeps failing to start is dropped here
 
         WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
-            .setDomain(HOST)
-            .addPathHandler("/", path -> {
-                if (!path.isEmpty() && !path.equals("index.html")) return null;
-                try {
-                    WebResourceResponse r = new WebResourceResponse("text/html", "utf-8", store.open());
-                    r.setResponseHeaders(java.util.Collections.singletonMap("Cache-Control", "no-store"));
-                    return r;
-                } catch (Exception e) { return null; }
-            })
-            .build();
+                .setDomain(HOST)
+                .addPathHandler("/", path -> {
+                    if (!path.isEmpty() && !path.equals("index.html")) return null;
+                    try {
+                        WebResourceResponse r = new WebResourceResponse("text/html", "utf-8", store.open());
+                        r.setResponseHeaders(java.util.Collections.singletonMap("Cache-Control", "no-store"));
+                        return r;
+                    } catch (Exception e) { return null; }
+                })
+                .build();
 
         web = new WebView(this);
         WebSettings s = web.getSettings();
@@ -145,6 +146,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String wifiStatus() { return wifiJson(); }
         @JavascriptInterface public void openWifiSettings() { ui.post(MainActivity.this::openWifiPanel); }
         @JavascriptInterface public void requestLocation() { ui.post(MainActivity.this::askLocation); }
+        @JavascriptInterface public boolean hasSkylight() { return getPackageManager().getLaunchIntentForPackage(SKYLIGHT_PACKAGE) != null; }
+        @JavascriptInterface public void openSkylight() { ui.post(MainActivity.this::launchSkylightApp); }
+        @JavascriptInterface public void openHomeSettings() { ui.post(MainActivity.this::openDefaultHomeSettings); }
     }
 
     // ---------------- Wi-Fi ----------------
@@ -153,14 +157,14 @@ public class MainActivity extends Activity {
         if (cm == null) return;
         if (netWatch != null) { try { cm.unregisterNetworkCallback(netWatch); } catch (Exception ignored) { } }
         netWatch = Build.VERSION.SDK_INT >= 31
-            ? new ConnectivityManager.NetworkCallback(ConnectivityManager.NetworkCallback.FLAG_INCLUDE_LOCATION_INFO) {
-                @Override public void onCapabilitiesChanged(Network n, NetworkCapabilities c) { noteCaps(c); }
-                @Override public void onLost(Network n) { noteLost(); }
-              }
-            : new ConnectivityManager.NetworkCallback() {
-                @Override public void onCapabilitiesChanged(Network n, NetworkCapabilities c) { noteCaps(c); }
-                @Override public void onLost(Network n) { noteLost(); }
-              };
+                ? new ConnectivityManager.NetworkCallback(ConnectivityManager.NetworkCallback.FLAG_INCLUDE_LOCATION_INFO) {
+            @Override public void onCapabilitiesChanged(Network n, NetworkCapabilities c) { noteCaps(c); }
+            @Override public void onLost(Network n) { noteLost(); }
+        }
+                : new ConnectivityManager.NetworkCallback() {
+            @Override public void onCapabilitiesChanged(Network n, NetworkCapabilities c) { noteCaps(c); }
+            @Override public void onLost(Network n) { noteLost(); }
+        };
         try { cm.registerDefaultNetworkCallback(netWatch); } catch (Exception e) { netWatch = null; }
     }
     private void noteCaps(NetworkCapabilities c) {
@@ -200,7 +204,7 @@ public class MainActivity extends Activity {
             o.put("locationOn", locationOn());
             // asked before and Android won't show the prompt again: the page explains where to allow it instead
             o.put("locationBlocked", !locationAllowed() && getSharedPreferences("wifi", Context.MODE_PRIVATE).getBoolean("askedLocation", false)
-                && !shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION));
+                    && !shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION));
             return o.toString();
         } catch (Exception e) { return "{}"; }
     }
@@ -210,6 +214,17 @@ public class MainActivity extends Activity {
         Intent i = new Intent(Build.VERSION.SDK_INT >= 29 ? Settings.Panel.ACTION_WIFI : Settings.ACTION_WIFI_SETTINGS);
         try { startActivity(i); }
         catch (Exception e) { try { startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS)); } catch (Exception ignored) { } }
+    }
+    private void launchSkylightApp() {
+        Intent launch = getPackageManager().getLaunchIntentForPackage(SKYLIGHT_PACKAGE);
+        if (launch != null) {
+            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try { startActivity(launch); } catch (Exception ignored) { }
+        }
+    }
+    private void openDefaultHomeSettings() {
+        try { startActivity(new Intent(Settings.ACTION_HOME_SETTINGS)); }
+        catch (Exception e) { try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (Exception ignored) { } }
     }
     private void askLocation() {
         getSharedPreferences("wifi", Context.MODE_PRIVATE).edit().putBoolean("askedLocation", true).apply();
@@ -239,8 +254,8 @@ public class MainActivity extends Activity {
             }
         } else {
             getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN
-                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
+                    | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
         }
     }
     @Override public void onWindowFocusChanged(boolean focus) { super.onWindowFocusChanged(focus); if (focus) hideSystemBars(); }

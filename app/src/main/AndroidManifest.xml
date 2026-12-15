@@ -9,6 +9,11 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
+    <!-- Required on Android 12+ (API 31) so Dashboard can detect and launch the stock Skylight app -->
+    <queries>
+        <package android:name="com.skylight" />
+    </queries>
+
     <application
         android:label="Dashboard"
         android:icon="@android:drawable/sym_def_app_icon"

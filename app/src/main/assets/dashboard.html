@@ -3219,7 +3219,7 @@
     // =========================================================================
     // ===== VERSION + UPDATES =====
     // APP_VERSION goes up by one with every release. The Android app compares it with the manifest it downloads.
-    const APP_VERSION = 103;
+    const APP_VERSION = 104;
     // window.SkylightApp only exists inside the Android app (it isn't there in a normal browser)
     const nativeApp = () => (typeof window.SkylightApp === 'object' && window.SkylightApp) || null;
     const appUpdate = { pending: null, status: null };
@@ -3239,13 +3239,23 @@
     }
     function openWifiSettings() { const A = nativeApp(); if (A && typeof A.openWifiSettings === 'function') { try { A.openWifiSettings(); } catch (e) { /* nothing to do */ } } }
     function allowWifiName() { const A = nativeApp(); if (A && typeof A.requestLocation === 'function') { try { A.requestLocation(); } catch (e) { /* nothing to do */ } } }
-    // the app calls this whenever the connection changes or a permission answer comes back
+   // the app calls this whenever the connection changes or a permission answer comes back
     window.skylightWifiChanged = () => { if (state.settingsOpen && state.settingsTab === 'app') renderSettings(); };
-    window.addEventListener('online', () => window.skylightWifiChanged());
-    window.addEventListener('offline', () => window.skylightWifiChanged());
-    function wifiBars(rssi) {
-      const n = rssi == null ? 0 : rssi >= -55 ? 4 : rssi >= -67 ? 3 : rssi >= -75 ? 2 : 1;
-      return `<span class="inline-flex items-end gap-[3px]" title="Signal ${rssi} dBm" style="height:16px;">${[1, 2, 3, 4].map(i => `<span style="width:5px;height:${4 + i * 3}px;border-radius:1.5px;background:${i <= n ? 'var(--text-primary)' : 'var(--hairline)'};"></span>`).join('')}</span>`;
+    function hasSkylightApp() {
+      const A = nativeApp();
+      return Boolean(A && typeof A.hasSkylight === 'function' && A.hasSkylight());
+    }
+    function openSkylightApp() {
+      const A = nativeApp();
+      if (A && typeof A.openSkylight === 'function') {
+        try { A.openSkylight(); } catch (e) { /* nothing to do */ }
+      }
+    }
+    function openHomeAppSettings() {
+      const A = nativeApp();
+      if (A && typeof A.openHomeSettings === 'function') {
+        try { A.openHomeSettings(); } catch (e) { /* nothing to do */ }
+      }
     }
     function wifiSection() {
       const w = wifiStatus();
@@ -3260,14 +3270,22 @@
         : !w.locationAllowed ? `<button onclick="allowWifiName()" class="h-9 px-4 rounded-lg border text-sm font-bold" style="border-color: var(--hairline);">Show network name</button>`
         : w.locationOn === false ? `<span class="text-sm" style="color: var(--text-secondary);">Turn on Location in Android’s settings to see the network name.</span>` : '';
       const row = (k, v) => `<div class="flex items-center gap-4 py-2.5" style="border-bottom: 1px solid var(--hairline);"><div class="w-56 shrink-0 text-sm font-bold" style="color: var(--text-secondary);">${k}</div><div class="flex items-center gap-3 flex-wrap text-base">${v}</div></div>`;
+      const canSky = hasSkylightApp();
       return `
         ${section('Wi-Fi', w.app ? 'Choose a network and enter its password in Android’s Wi-Fi panel. Closing the panel brings you back here.' : 'In the Android app, this is where you choose the tablet’s Wi-Fi network.')}
         ${row('Status', status + nameHelp)}
         ${w.app && typeof (nativeApp() || {}).openWifiSettings === 'function' ? `
-        <div class="mt-5 mb-8 flex items-center gap-4">
+        <div class="mt-5 mb-8 flex items-center gap-4 flex-wrap">
           <button onclick="openWifiSettings()" class="h-12 px-7 rounded-xl bg-[var(--accent)] hover:brightness-110 text-[var(--on-accent)] text-base font-extrabold">Wi-Fi settings</button>
+          <button onclick="openSkylightApp()" ${canSky ? '' : 'disabled'} class="h-12 px-7 rounded-xl border text-base font-bold ${canSky ? 'hover:brightness-110' : 'opacity-45'}" style="border-color: var(--hairline);">${canSky ? 'Open Skylight' : 'Skylight not found'}</button>
+          <button onclick="openHomeAppSettings()" class="h-12 px-7 rounded-xl border text-base font-bold hover:brightness-110" style="border-color: var(--hairline);">Default Home app</button>
           <span class="text-sm" style="color: var(--text-secondary);">Opens Android’s Wi-Fi list over the dashboard.</span>
         </div>` : '<div class="mb-8"></div>'}`;
+    }    window.addEventListener('online', () => window.skylightWifiChanged());
+    window.addEventListener('offline', () => window.skylightWifiChanged());
+    function wifiBars(rssi) {
+      const n = rssi == null ? 0 : rssi >= -55 ? 4 : rssi >= -67 ? 3 : rssi >= -75 ? 2 : 1;
+      return `<span class="inline-flex items-end gap-[3px]" title="Signal ${rssi} dBm" style="height:16px;">${[1, 2, 3, 4].map(i => `<span style="width:5px;height:${4 + i * 3}px;border-radius:1.5px;background:${i <= n ? 'var(--text-primary)' : 'var(--hairline)'};"></span>`).join('')}</span>`;
     }
     window.skylightUpdateStatus = () => { appUpdate.status = readAppStatus(); if (state.settingsOpen && state.settingsTab === 'app') renderSettings(); };
     function tryApplyUpdate() {
