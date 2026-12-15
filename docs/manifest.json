@@ -1,9 +1,9 @@
 {
-  "version": 103,
-  "file": "dashboard-103.html",
-  "sha256": "4fa72d3d531dd75331634a500b78fdbed55aef8b51f22e32287c1d1bf9a8cb57",
-  "size": 7776494,
-  "sig": "MEQCICZDC6ST24py99nvMEMM14uHjXlSjq0TPDntQk4zX6jzAiA9L0zOP8ShhMMgoXrk3Br+77p5C24970cMTzcC+da7wA==",
-  "notes": "Wi-Fi in Settings, Vietnam and Singapore A350s",
-  "published": "2026-12-14T04:40:45Z"
+  "version": 104,
+  "file": "dashboard-104.html",
+  "sha256": "e052ae3093c6a0802c6714550e6d938a8d81026ad30ce813c984da34adb2cd68",
+  "size": 7777572,
+  "sig": "MEUCIE4lAzcIArYOe3wm5KbAOcQRsn5ESUpQnKlvXGs6baSrAiEAkIrxGdirrmiPYcfh2rVejC9HLT8dJRtmY8TF2EbQ5NI=",
+  "notes": "Add Open Skylight and Default Home app buttons to Wi-Fi section",
+  "published": "2026-12-15T22:16:35Z"
 }
