@@ -1,9 +1,9 @@
 {
-  "version": 104,
-  "file": "dashboard-104.html",
-  "sha256": "e052ae3093c6a0802c6714550e6d938a8d81026ad30ce813c984da34adb2cd68",
-  "size": 7777572,
-  "sig": "MEUCIE4lAzcIArYOe3wm5KbAOcQRsn5ESUpQnKlvXGs6baSrAiEAkIrxGdirrmiPYcfh2rVejC9HLT8dJRtmY8TF2EbQ5NI=",
-  "notes": "Add Open Skylight and Default Home app buttons to Wi-Fi section",
-  "published": "2026-12-15T22:16:35Z"
+  "version": 105,
+  "file": "dashboard-105.html",
+  "sha256": "ab74f2a0f144184c68db6a145fb7f1942aa37171c6801677517a2c53077ee7d0",
+  "size": 8201224,
+  "sig": "MEYCIQCCX2xtLr4wJf9UvoBoOtZDqk1ODPaJJV0iTeXqssKxBAIhAO1C+bV/1ZPCMpKNIgZyNgr1ueJgkg0EYxkciS0cZfe7",
+  "notes": "v105: Style A weather icons, pinned index charts, Wi-Fi icon, plane shortcut, playoff screens in order, live scores, more calendars, 9 planes",
+  "published": "2026-12-17T21:33:18Z"
 }
