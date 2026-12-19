@@ -1,9 +1,9 @@
 {
-  "version": 105,
-  "file": "dashboard-105.html",
-  "sha256": "ab74f2a0f144184c68db6a145fb7f1942aa37171c6801677517a2c53077ee7d0",
-  "size": 8201224,
-  "sig": "MEYCIQCCX2xtLr4wJf9UvoBoOtZDqk1ODPaJJV0iTeXqssKxBAIhAO1C+bV/1ZPCMpKNIgZyNgr1ueJgkg0EYxkciS0cZfe7",
-  "notes": "v105: Style A weather icons, pinned index charts, Wi-Fi icon, plane shortcut, playoff screens in order, live scores, more calendars, 9 planes",
-  "published": "2026-12-17T21:33:18Z"
+  "version": 108,
+  "file": "dashboard-108.html",
+  "sha256": "2066e2a0491432f859c101e25e231560c5b990fdc563da76cf22bcef2ab00c17",
+  "size": 8614026,
+  "sig": "MEUCICO07uxqhWL2xVb+7XIgmULjBHpZs9lP09xaBh+74PHiAiEA3fNfOvFuari/SqhHlAQTX+aKd+yZQqPDpQGhvBeVSn4=",
+  "notes": "v108: goal scorers, Bowl Games Today, cards placed on the table, season and popular days, update prompt, plane shortcut in the corner, Bell 505, season-over fix, Raspberry Pi support",
+  "published": "2026-12-19T20:20:12Z"
 }
